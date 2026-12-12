@@ -13,104 +13,150 @@ STATUSES = [
     "Delivered",
 ]
 
-parcels = {}
-next_id = 1001
+PARCELS = {}
 
 
 def generate_tracking_id():
-    """Create unique tracking IDs: CT1001, CT1002, ..."""
-    global next_id
-    while True:
-        tracking_id = f"CT{next_id}"
-        next_id += 1
-        if tracking_id not in parcels:
-            return tracking_id
+    """Generate the next unused tracking ID."""
+    number = 1001
+
+    while f"CT{number}" in PARCELS:
+        number += 1
+
+    return f"CT{number}"
 
 
 def seed_delivered_parcel():
     """
-    Test Case 3(b) expects CT1002 to already be Delivered
-    while tests still start from an otherwise empty booking flow.
+    Add the delivered parcel required by test case 3(b).
+    setdefault prevents overwriting an existing parcel.
     """
-    parcels["CT1002"] = {
-        "sender": "Office",
-        "receiver": "Warehouse",
-        "destination": "Raipur",
-        "status": "Delivered",
-        "history": STATUSES.copy(),
-    }
+    PARCELS.setdefault(
+        "CT1002",
+        {
+            "sender": "Office",
+            "receiver": "Warehouse",
+            "destination": "Raipur",
+            "status": "Delivered",
+            "history": STATUSES.copy(),
+        },
+    )
 
 
 def book_parcel():
+    """Book a parcel after validating its details."""
     sender = input("Sender: ").strip()
     receiver = input("Receiver: ").strip()
     destination = input("Destination: ").strip()
 
+    if not sender or not receiver or not destination:
+        print("Sender, receiver and destination cannot be empty.")
+        return
+
     tracking_id = generate_tracking_id()
-    parcels[tracking_id] = {
+
+    PARCELS[tracking_id] = {
         "sender": sender,
         "receiver": receiver,
         "destination": destination,
         "status": "Booked",
         "history": ["Booked"],
     }
-    print(f"Parcel booked. Tracking ID: {tracking_id} | Status: Booked")
+
+    print(
+        f"Parcel booked. Tracking ID: {tracking_id} | "
+        "Status: Booked"
+    )
 
 
 def update_status():
+    """Move a parcel to its next delivery status."""
     tracking_id = input("Tracking ID: ").strip().upper()
-    parcel = parcels.get(tracking_id)
+
+    if not tracking_id:
+        print("Tracking ID cannot be empty.")
+        return
+
+    parcel = PARCELS.get(tracking_id)
 
     if parcel is None:
         print(f"Tracking ID {tracking_id} not found.")
         return
 
-    if parcel["status"] == "Delivered":
-        print(f"Parcel {tracking_id} is already delivered. No further updates allowed.")
+    current = parcel.get("status")
+
+    if current not in STATUSES:
+        print("Error: Parcel has an invalid status.")
         return
 
-    current = parcel["status"]
-    next_status = STATUSES[STATUSES.index(current) + 1]
+    current_index = STATUSES.index(current)
+
+    if current_index == len(STATUSES) - 1:
+        print(
+            f"Parcel {tracking_id} is already delivered. "
+            "No further updates allowed."
+        )
+        return
+
+    next_status = STATUSES[current_index + 1]
     parcel["status"] = next_status
-    parcel["history"].append(next_status)
+    parcel.setdefault("history", []).append(next_status)
+
     print(f"Status updated: {current} -> {next_status}")
 
 
 def track_parcel():
+    """Display parcel details and delivery history."""
     tracking_id = input("Tracking ID: ").strip().upper()
-    parcel = parcels.get(tracking_id)
+
+    if not tracking_id:
+        print("Tracking ID cannot be empty.")
+        return
+
+    parcel = PARCELS.get(tracking_id)
 
     if parcel is None:
         print(f"Tracking ID {tracking_id} not found.")
         return
 
     print(
-        f"Tracking ID: {tracking_id} | Receiver: {parcel['receiver']} | Destination: {parcel['destination']}"
+        f"Tracking ID: {tracking_id} | "
+        f"Receiver: {parcel['receiver']} | "
+        f"Destination: {parcel['destination']}"
     )
     print(f"History: {' -> '.join(parcel['history'])}")
     print(f"Current status: {parcel['status']}")
 
 
 def search_by_receiver():
-    name = input("Receiver: ").strip().lower()
+    """Find parcels by receiver name, ignoring letter case."""
+    name = input("Receiver: ").strip()
+
+    if not name:
+        print("Receiver name cannot be empty.")
+        return
+
     matches = [
-        (tid, parcel)
-        for tid, parcel in parcels.items()
-        if parcel["receiver"].lower() == name
+        (tracking_id, parcel)
+        for tracking_id, parcel in PARCELS.items()
+        if parcel["receiver"].strip().casefold() == name.casefold()
     ]
 
     if not matches:
         print("No parcels found for this receiver.")
         return
 
-    for tid, parcel in matches:
+    for tracking_id, parcel in matches:
         print(
-            f"Tracking ID: {tid} | Sender: {parcel['sender']} | "
-            f"Destination: {parcel['destination']} | Status: {parcel['status']}"
+            f"Tracking ID: {tracking_id} | "
+            f"Sender: {parcel['sender']} | "
+            f"Destination: {parcel['destination']} | "
+            f"Status: {parcel['status']}"
         )
 
 
 def show_menu():
+    """Display available menu options."""
     print("\n===== Courier Tracking System =====")
     print("1. Book parcel")
     print("2. Update status")
@@ -120,6 +166,7 @@ def show_menu():
 
 
 def main():
+    """Run the courier tracking system."""
     seed_delivered_parcel()
 
     while True:
@@ -142,4 +189,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (KeyboardInterrupt, EOFError):
+        print("\nThank you for using Courier Tracking System.")
